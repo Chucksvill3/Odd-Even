@@ -1,15 +1,4 @@
-/*
- * shared_mem_sort.cu
- *
- * This is the FIXED version of the Part 2 sort.
- *
- * The correct algorithm is:
- * 1. Run the shared memory tile sort kernel ONCE to sort all tiles.
- * 2. THEN, run the n-pass global odd-even sort to mix the
- * pre-sorted tiles.
- *
- * This avoids the N*2 synchronizations that killed performance.
- */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <cuda_runtime.h>
@@ -24,7 +13,6 @@
     } \
 }
 
-// (Kernels and helper functions are unchanged)
 
 void init_array(int *h_A, int n) {
     srand(42);
@@ -152,10 +140,8 @@ int main(int argc, char **argv) {
         odd_even_pass_global_stride<<<num_blocks_global, BLOCK_SIZE_GLOBAL>>>(d_A, n, phase, p_total_threads);
         CUDA_CHECK(cudaGetLastError());
         
-        // NO SYNCHRONIZE INSIDE THE LOOP!
     }
     
-    // Sync ONCE at the very end of all 'n' global passes.
     CUDA_CHECK(cudaDeviceSynchronize());
     
     CUDA_CHECK(cudaEventRecord(stop));
@@ -166,8 +152,6 @@ int main(int argc, char **argv) {
 
     CUDA_CHECK(cudaMemcpy(h_A, d_A, size, cudaMemcpyDeviceToHost));
 
-    // (Optional) Verify
-    // verify_sort(h_A, n);
 
     printf("%.3f", milliseconds);
 
